@@ -1,0 +1,7 @@
+# Persönliche Daten nie veröffentlichen
+*.xlsx
+*.xls
+*.csv
+budgetplanung-*.json
+daten/
+tests/
