@@ -1,0 +1,9 @@
+{
+  "etfs": [
+    { "symbol": "CHSPI.SW", "name": "iShares Core SPI ETF", "currency": "CHF" },
+    { "symbol": "IEUR", "name": "iShares Core MSCI Europe ETF", "currency": "USD" },
+    { "symbol": "EUNL.DE", "name": "iShares Core MSCI World ETF", "currency": "EUR" },
+    { "symbol": "IEMG", "name": "iShares Core MSCI Emerging Markets ETF", "currency": "USD" },
+    { "symbol": "BTC-CHF", "name": "Bitcoin", "currency": "CHF", "source": "BTC-USD", "fx": "USDCHF=X" }
+  ]
+}

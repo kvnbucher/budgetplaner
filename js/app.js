@@ -3,14 +3,16 @@ import { LU_GEMEINDEN_2026, CONFESSIONS, taxYearData, findGemeinde } from './tax
 import { loadState, saveState, exportFile, normalizeState, emptyState, copyPlanToYear, setPath, getPath, uid } from './model.js';
 import { esc, chf, pct, numIn, textIn, selectIn, checkIn, field, readInput, morphChildren } from './ui.js';
 import { projectionChart, bindChartHover } from './chart.js';
+import { parseEtfData, priceChart, bindPriceHover, changeHtml, chDate, RANGES, REFS } from './etf.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const TABS = [
   ['overview', 'Übersicht'],
   ['budget', 'Budget'],
   ['tax', 'Steuern'],
   ['orders', 'Daueraufträge'],
   ['invest', 'Investitionen'],
+  ['etf', 'ETF-Tracker'],
   ['forecast', 'Prognose'],
   ['settings', 'Einstellungen'],
 ];
@@ -18,6 +20,8 @@ const TABS = [
 let state = loadState();
 let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let toast = '';
+let etfRange = '5J';
+const etf = { data: null, error: false, loadedAt: 0, loading: false };
 const app = document.getElementById('app');
 
 const plan = () => state.plans[state.activeYear];
@@ -64,7 +68,7 @@ function view(r) {
   </div>
   <main>
     ${state.isExample ? `<div class="banner"><div><strong>Beispieldaten.</strong> Importiere deine Budget-Datei (JSON) oder passe die Werte direkt an. Alles wird nur auf diesem Gerät gespeichert.</div><div class="banner-actions"><button class="btn" data-action="import">Datei importieren</button><button class="btn ghost" data-action="dismiss-example">Mit Beispiel starten</button></div></div>` : ''}
-    ${{ overview, budget, tax: taxView, orders, invest: investView, forecast, settings }[tab](r)}
+    ${{ overview, budget, tax: taxView, orders, invest: investView, etf: etfView, forecast, settings }[tab](r)}
   </main>
   <footer class="foot">Daten bleiben lokal auf diesem Gerät · regelmässig exportieren · v${APP_VERSION}</footer>
   <div class="toast${toast ? ' show' : ''}" role="status">${esc(toast)}</div>`;
@@ -358,6 +362,64 @@ function investView(r) {
   </section>`;
 }
 
+const rangeDays = () => RANGES.find(([k]) => k === etfRange)[1];
+
+async function loadEtf() {
+  if (tab !== 'etf' || etf.loading || Date.now() - etf.loadedAt < 10 * 60000) return;
+  etf.loading = true;
+  try {
+    const res = await fetch('./data/etf.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    etf.data = parseEtfData(await res.json());
+    etf.error = false;
+    etf.loadedAt = Date.now();
+  } catch (err) {
+    console.error('Kursdaten konnten nicht geladen werden', err);
+    etf.error = true;
+  }
+  etf.loading = false;
+  render();
+}
+
+function etfView() {
+  const d = etf.data;
+  if (!d) {
+    return `<section class="card"><h2>ETF-Tracker</h2>${etf.error
+      ? '<p class="note">Kursdaten konnten nicht geladen werden. Prüfe die Internetverbindung.</p><button class="btn ghost small" data-action="etf-retry">Erneut versuchen</button>'
+      : '<p class="note">Kurse werden geladen …</p>'}</section>`;
+  }
+  const stand = new Date(d.updated).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+  const old = Date.now() - d.now > 5 * 86400000;
+  const main = document.querySelector('main');
+  const inner = Math.min(1100, main ? main.clientWidth : window.innerWidth) - (window.innerWidth <= 560 ? 24 : 32);
+  const cols = Math.max(1, Math.floor((inner + 16) / 336));
+  const width = (inner - 16 * (Math.min(cols, d.etfs.length) - 1)) / Math.min(cols, d.etfs.length) - 34;
+  return `
+  ${old ? `<div class="warnings"><div class="warning warn"><span class="wicon" aria-hidden="true">!</span><span>Die Kurse wurden seit dem ${esc(stand)} nicht mehr aktualisiert.</span></div></div>` : ''}
+  <section class="card">
+    <h2>Kurse und Veränderungen</h2>
+    <p class="note">Stand: ${esc(stand)}. Veränderung des aktuellen Kurses gegenüber dem jeweiligen Referenzkurs (klein darunter), in der Währung des Titels.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Kurse und Veränderungen">
+      <table class="flow etf-table">
+        <tr class="head"><td>Titel</td><td class="numcell">Aktuell</td>${REFS.map(([, l]) => `<td class="numcell">${l}</td>`).join('')}</tr>
+        ${d.etfs.map((e) => `<tr><td><b>${esc(e.name)}</b><small>${esc(e.symbol)}</small></td>
+          <td class="numcell"><b>${chf(e.metrics.price)} ${esc(e.currency)}</b><small>${chDate(e.metrics.date)}</small></td>
+          ${REFS.map(([k]) => `<td class="numcell">${changeHtml(e.metrics.price, e.metrics.refs[k])}<small>${e.metrics.refs[k] === null ? '' : chf(e.metrics.refs[k])}</small></td>`).join('')}</tr>`).join('')}
+      </table>
+    </div>
+  </section>
+  <div class="range" role="group" aria-label="Zeitraum der Diagramme">
+    ${RANGES.map(([k]) => `<button class="tab${k === etfRange ? ' active' : ''}" aria-pressed="${k === etfRange}" data-action="etf-range" data-range="${k}">${k}</button>`).join('')}
+  </div>
+  <div class="grid2">
+    ${d.etfs.map((e) => `<section class="card">
+      <h2>${esc(e.name)} <span class="h-sum">${chf(e.metrics.price)} ${esc(e.currency)}</span></h2>
+      ${priceChart(e, rangeDays(), d.now, width)}
+    </section>`).join('')}
+  </div>
+  <p class="note">Schlusskurse von Yahoo Finance, Mo–Fr automatisch aktualisiert. Der letzte Kurs kann ein Zwischenstand des laufenden Handelstags sein.</p>`;
+}
+
 function forecast(r) {
   const p = plan();
   const pr = p.projection;
@@ -504,7 +566,9 @@ fileInput.addEventListener('change', async () => {
 });
 
 const actions = {
-  tab: (el) => { tab = el.dataset.tab; history.replaceState(null, '', `#${tab}`); render(); window.scrollTo(0, 0); },
+  tab: (el) => { tab = el.dataset.tab; history.replaceState(null, '', `#${tab}`); render(); window.scrollTo(0, 0); loadEtf(); },
+  'etf-range': (el) => { etfRange = el.dataset.range; },
+  'etf-retry': () => { loadEtf(); },
   export: () => { exportFile(state); },
   import: () => fileInput.click(),
   'dismiss-example': () => { state.isExample = false; persist(); render(); },
@@ -558,17 +622,21 @@ app.addEventListener('click', async (e) => {
   if (!fn) return;
   const res = await fn(el);
   if (res === 'no-render') return;
-  if (!['tab', 'export', 'import'].includes(el.dataset.action)) persist();
+  if (!['tab', 'export', 'import', 'etf-range', 'etf-retry'].includes(el.dataset.action)) persist();
   render();
 });
 
 window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1);
-  if (TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); }
+  if (TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); loadEtf(); }
 });
 
 bindChartHover(app);
+bindPriceHover(app, () => ({ data: etf.data, days: rangeDays() }));
 render();
+document.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+loadEtf();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadEtf(); });
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
 

@@ -202,6 +202,17 @@ select.invalid { border-color: var(--warn); background: var(--warn-soft); }
 details summary { cursor: pointer; color: var(--accent); font-weight: 500; margin: 0.5rem 0; }
 .sources { margin: 0; padding-left: 1.1rem; color: var(--text-2); font-size: 0.86rem; }
 
+/* ETF-Tracker */
+.up { color: var(--ok); font-weight: 600; }
+.down { color: var(--err); font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+.etf-table td { padding: 0.45rem 0.6rem; }
+.etf-table small { display: block; color: var(--text-2); font-size: 0.75rem; font-weight: 400; }
+.etf-table td:first-child { position: sticky; left: 0; background: var(--surface); min-width: 9.5rem; padding-left: 0; }
+.range { display: flex; gap: 0.25rem; }
+.chart .high { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }
+.chart[data-etf] .tooltip { min-width: 0; white-space: nowrap; }
+
 /* Meldung */
 .toast {
   position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); transform: translate(-50%, 1rem);

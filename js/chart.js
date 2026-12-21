@@ -64,7 +64,7 @@ export function projectionChart(rows, width = 640) {
 /** Hover-Verhalten über Event-Delegation (einmal registrieren). */
 export function bindChartHover(root) {
   const handle = (ev) => {
-    const chart = ev.target.closest?.('.chart');
+    const chart = ev.target.closest?.('.chart[data-chart]');
     if (!chart) return;
     const rows = JSON.parse(chart.dataset.chart);
     const [l, r, w] = chart.dataset.geom.split(',').map(Number);
