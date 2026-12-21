@@ -10,6 +10,10 @@ Budgetplanung als Web-App (PWA): Lohn und Sozialabzüge, Budgetposten, Steuersch
 - Die App lädt nur eigene Dateien. Eine Content-Security-Policy verbietet Verbindungen zu fremden Servern.
 - Sicherung und Gerätewechsel per Export/Import (JSON-Datei).
 
+## Geldfluss-Diagramm
+
+Die Übersicht zeigt alle Einnahmen und Ausgaben als interaktives Sankey-Diagramm, pro Monat oder pro Jahr (inkl. 13. Lohn). Kategorien lassen sich auf- und zuklappen.
+
 ## ETF-Tracker
 
 - Der Tab «ETF-Tracker» zeigt Kurse, Veränderungen und Diagramme. Die Kurse stehen in `data/etf.json`; der Browser ruft keine fremden Server auf.

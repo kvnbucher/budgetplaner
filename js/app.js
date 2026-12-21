@@ -4,8 +4,9 @@ import { loadState, saveState, exportFile, normalizeState, emptyState, copyPlanT
 import { esc, chf, pct, numIn, textIn, selectIn, checkIn, field, readInput, morphChildren } from './ui.js';
 import { projectionChart, bindChartHover } from './chart.js';
 import { parseEtfData, priceChart, bindPriceHover, changeHtml, chDate, RANGES, REFS } from './etf.js';
+import { buildFlows, sankeyChart, openCategories, bindSankeyHover } from './sankey.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const TABS = [
   ['overview', 'Übersicht'],
   ['budget', 'Budget'],
@@ -21,6 +22,8 @@ let state = loadState();
 let tab = TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let toast = '';
 let etfRange = '5J';
+let sankeyYearly = false;
+let sankeyOpen = null; // null = Standard je nach Bildschirmbreite
 const etf = { data: null, error: false, loadedAt: 0, loading: false };
 const app = document.getElementById('app');
 
@@ -107,6 +110,13 @@ function overview(r) {
     ${kpi('ETF-Investition / Monat', chf(r.invest), `+ ${chf(r.extraInvest, 0)} aus 13. Lohn`, 'accent')}
     ${kpi('Frei verfügbar / Monat', chf(r.free), `Ziel ${esc(accountName(p.allocation.targetAccount))}`)}
     ${kpi('Sparquote', pct(r.savingsRate), `ohne PK ${pct(r.savingsRateExclPk)} · ${chf(r.wealthAnnual, 0)} / Jahr`)}
+  </section>
+  <section class="card">
+    <h2>Einnahmen und Ausgaben
+      <span class="range sk-range" role="group" aria-label="Zeitraum">${[[false, 'Monat'], [true, 'Jahr']].map(([y, l]) => `<button class="tab${y === sankeyYearly ? ' active' : ''}" aria-pressed="${y === sankeyYearly}" data-action="sankey-period" data-yearly="${y}">${l}</button>`).join('')}</span>
+    </h2>
+    ${sankeyChart(buildFlows(r, Number(p.income.grossMonthly) || 0, sankeyYearly), openCategories(sankeyOpen, chartWidth()), chartWidth())}
+    <p class="note">Kategorie antippen, um die einzelnen Posten ein- oder auszublenden.${sankeyYearly && r.extraSalaries ? ' Inklusive 13. Lohn.' : ''}${p.income.otherIncomeAnnual ? ' Weitere steuerbare Einkünfte zählen nur für die Steuerberechnung und sind hier nicht enthalten.' : ''}</p>
   </section>
   <div class="grid2">
     <section class="card">
@@ -567,6 +577,11 @@ fileInput.addEventListener('change', async () => {
 
 const actions = {
   tab: (el) => { tab = el.dataset.tab; history.replaceState(null, '', `#${tab}`); render(); window.scrollTo(0, 0); loadEtf(); },
+  'sankey-period': (el) => { sankeyYearly = el.dataset.yearly === 'true'; },
+  'sankey-toggle': (el) => {
+    sankeyOpen = new Set(openCategories(sankeyOpen, chartWidth()));
+    if (!sankeyOpen.delete(el.dataset.id)) sankeyOpen.add(el.dataset.id);
+  },
   'etf-range': (el) => { etfRange = el.dataset.range; },
   'etf-retry': () => { loadEtf(); },
   export: () => { exportFile(state); },
@@ -622,7 +637,7 @@ app.addEventListener('click', async (e) => {
   if (!fn) return;
   const res = await fn(el);
   if (res === 'no-render') return;
-  if (!['tab', 'export', 'import', 'etf-range', 'etf-retry'].includes(el.dataset.action)) persist();
+  if (!['tab', 'export', 'import', 'etf-range', 'etf-retry', 'sankey-period', 'sankey-toggle'].includes(el.dataset.action)) persist();
   render();
 });
 
@@ -632,6 +647,7 @@ window.addEventListener('hashchange', () => {
 });
 
 bindChartHover(app);
+bindSankeyHover(app);
 bindPriceHover(app, () => ({ data: etf.data, days: rangeDays() }));
 render();
 document.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });

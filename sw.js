@@ -1,5 +1,5 @@
 // Service Worker: App offline verfügbar machen. Bei Änderungen an der App VERSION erhöhen.
-const VERSION = 'budgetplaner-v1.1.0';
+const VERSION = 'budgetplaner-v1.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/chart.js',
   './js/etf.js',
   './js/model.js',
+  './js/sankey.js',
   './js/tax.js',
   './js/tax-data.js',
   './js/ui.js',
