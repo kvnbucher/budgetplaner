@@ -17,6 +17,13 @@
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
+  --sk-in: #8a919b;
+  --sk-items: #257de0;
+  --sk-tax: #f47230;
+  --sk-social: #00b894;
+  --sk-pillar3a: #f2a600;
+  --sk-invest: #ee7fac;
+  --sk-free: #008a17;
   --grid: #e9ebef;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.05);
@@ -44,6 +51,13 @@
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
+    --sk-in: #7d838c;
+    --sk-items: #338ced;
+    --sk-tax: #e76624;
+    --sk-social: #00a888;
+    --sk-pillar3a: #d28e05;
+    --sk-invest: #e24d8b;
+    --sk-free: #0aac23;
     --grid: #2a2c30;
     --shadow: none;
   }
@@ -201,6 +215,28 @@ select.invalid { border-color: var(--warn); background: var(--warn-soft); }
 .tooltip b { margin-left: auto; padding-left: 0.75rem; }
 details summary { cursor: pointer; color: var(--accent); font-weight: 500; margin: 0.5rem 0; }
 .sources { margin: 0; padding-left: 1.1rem; color: var(--text-2); font-size: 0.86rem; }
+
+/* Sankey */
+.sk-range { margin-left: auto; font-size: 0.9rem; }
+.sk-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.sk-chip {
+  display: inline-flex; align-items: center; gap: 0.35rem; font: inherit; font-size: 0.82rem; color: var(--text-2);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.65rem; font-variant-numeric: tabular-nums;
+}
+.sk-chip b { color: var(--text); }
+button.sk-chip { cursor: pointer; }
+button.sk-chip:hover { border-color: var(--accent); }
+.sk-link { fill: var(--c); opacity: 0.32; transition: opacity 0.15s; }
+.sk-node { fill: var(--c); transition: opacity 0.15s; }
+.sankey [data-action] { cursor: pointer; }
+.sankey .sk-link:hover { opacity: 0.5; }
+.sankey .dim { opacity: 0.1; }
+.sk-labels { pointer-events: none; }
+.sk-labels [data-action] { pointer-events: bounding-box; }
+.sk-name { fill: var(--text); font-size: 12px; font-weight: 600; }
+.sk-value { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sk-labels text { paint-order: stroke; stroke: color-mix(in srgb, var(--surface) 75%, transparent); stroke-width: 3px; stroke-linejoin: round; }
+.sankey .tooltip { min-width: 0; white-space: nowrap; }
 
 /* ETF-Tracker */
 .up { color: var(--ok); font-weight: 600; }
